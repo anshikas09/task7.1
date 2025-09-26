@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Compile Coding Question</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f4f4;
+      text-align: center;
+      padding: 20px;
+    }
+
+    textarea {
+      width: 90%;
+      height: 200px;
+      margin-top: 10px;
+      font-family: "Courier New", monospace;
+      font-size: 14px;
+      padding: 10px;
+    }
+
+    select {
+      padding: 6px;
+      margin-bottom: 10px;
+    }
+
+    #compile, #clear {
+      background: orange;
+      border: none;
+      padding: 10px 15px;
+      margin: 5px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: bold;
+      color: white;
+    }
+
+    #clear {
+      background: red;   /* Different color for Clear */
+    }
+
+    #output {
+      background: #000;
+      color: #0f0;
+      font-family: "Courier New", monospace;
+      padding: 10px;
+      margin-top: 10px;
+      height: 200px;
+      width: 90%;
+      margin-left: auto;
+      margin-right: auto;
+      overflow-y: auto;
+      border-radius: 5px;
+      white-space: pre-wrap;
+      text-align: left;
+    }
+  </style>
+</head>
+<body>
+  <h2>Write a program to find factorial of a number</h2>
+
+  <label for="lang">Select Language:</label>
+  <select id="lang">
+    <option value="0">Python</option>
+    <option value="4">JavaScript</option>
+    <option value="7">C</option>
+    <option value="77">C++</option>
+    <option value="8">Java</option>
+  </select>
+
+  <br>
+  <textarea id="code"># Write your code here</textarea>
+  <br>
+
+  <button id="compile">Compile</button>
+  <button id="clear">Clear Console</button>
+
+  <div id="output">OUTPUT:</div>
+
+  <script>
+    const compileBtn = document.getElementById("compile");
+    const clearBtn = document.getElementById("clear");
+    const outputBox = document.getElementById("output");
+
+    // Compile Button Click
+    compileBtn.addEventListener("click", () => {
+      const code = document.getElementById("code").value;
+      const langId = document.getElementById("lang").value;
+
+      if (!code.trim()) {
+        outputBox.innerText += "\n⚠️ Please write some code!";
+        return;
+      }
+
+      outputBox.innerText = "⏳ Compiling...";
+
+      fetch("https://codequotient.com/api/executeCode", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: code, langId: langId })
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.error) {
+          outputBox.innerText = "❌ Error: " + data.error;
+        } else {
+          const codeId = data.codeId;
+
+          let interval = setInterval(() => {
+            fetch(`https://codequotient.com/api/codeResult/${codeId}`)
+              .then(res => res.json())
+              .then(result => {
+                if (result.data) {
+                  const resData = JSON.parse(result.data);
+
+                  if (resData.output) {
+                    outputBox.innerText = "OUTPUT:\n" + resData.output;
+                  } else if (resData.errors) {
+                    outputBox.innerText = "ERROR:\n" + resData.errors;
+                  } else {
+                    outputBox.innerText = "⚠️ No output or error returned!";
+                  }
+
+                  clearInterval(interval);
+
+                  // Auto-scroll to bottom
+                  outputBox.scrollTop = outputBox.scrollHeight;
+                }
+              });
+          }, 2000);
+        }
+      })
+      .catch(err => {
+        outputBox.innerText = "❌ Request Failed: " + err;
+      });
+    });
+
+    // Clear Console Button
+    clearBtn.addEventListener("click", () => {
+      outputBox.innerText = "OUTPUT:";
+    });
+  </script>
+</body>
+</html>
